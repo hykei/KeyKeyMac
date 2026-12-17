@@ -1,0 +1,56 @@
+[package]
+name = "keykey-mac-im"
+version = "1.0.8"
+edition = "2021"
+license = "MIT"
+description = "100% pure-Rust macOS InputMethodKit shell for KeyKey"
+
+[[bin]]
+name = "KeyKey"
+path = "src/main.rs"
+
+[dependencies]
+keykey_engine = { path = "../EngineRust" }
+objc2 = "0.6"
+objc2-core-foundation = { version = "0.3", features = ["CFCGTypes"] }
+objc2-foundation = { version = "0.3", features = [
+    "NSArray",
+    "NSAttributedString",
+    "NSBundle",
+    "NSDictionary",
+    "NSEnumerator",
+    "NSGeometry",
+    "NSNotification",
+    "NSObject",
+    "NSRange",
+    "NSRunLoop",
+    "NSString",
+    "NSValue",
+] }
+objc2-app-kit = { version = "0.3", features = [
+    "NSApplication",
+    "NSAttributedString",
+    "NSColor",
+    "NSControl",
+    "NSEvent",
+    "NSFont",
+    "NSGraphics",
+    "NSGraphicsContext",
+    "NSMenu",
+    "NSMenuItem",
+    "NSPanel",
+    "NSParagraphStyle",
+    "NSResponder",
+    "NSScreen",
+    "NSStringDrawing",
+    "NSText",
+    "NSView",
+    "NSWindow",
+    "NSWorkspace",
+    "NSAppearance",
+    "NSBezierPath",
+] }
+objc2-input-method-kit = { version = "0.3", features = [
+    "IMKInputController",
+    "IMKServer",
+] }

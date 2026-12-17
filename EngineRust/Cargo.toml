@@ -1,0 +1,17 @@
+[package]
+name = "keykey_engine"
+version = "1.0.8"
+authors = ["Keith Li <https://keithli.com>"]
+edition = "2021"
+license = "MIT"
+description = "Memory-safe 2026 Rust linguistic engine for KeyKeyWin (Windows 11 TSF IME)"
+
+[lib]
+name = "keykey_engine"
+crate-type = ["staticlib", "rlib"]
+
+[[bin]]
+name = "KeyKeyDbCooker"
+path = "src/bin/cooker.rs"
+
+[dependencies]

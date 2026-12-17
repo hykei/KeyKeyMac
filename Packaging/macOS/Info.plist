@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleDevelopmentRegion</key>
+    <string>zh_HK</string>
+    <key>CFBundleDisplayName</key>
+    <string>KeyKey</string>
+    <key>CFBundleExecutable</key>
+    <string>KeyKey</string>
+    <key>CFBundleIdentifier</key>
+    <string>com.keykeymac.inputmethod.KeyKey</string>
+    <key>CFBundleInfoDictionaryVersion</key>
+    <string>6.0</string>
+    <key>CFBundleName</key>
+    <string>KeyKey</string>
+    <key>CFBundlePackageType</key>
+    <string>APPL</string>
+    <key>CFBundleShortVersionString</key>
+    <string>1.0.8</string>
+    <key>CFBundleVersion</key>
+    <string>1.0.8</string>
+    <key>LSBackgroundOnly</key>
+    <true/>
+    <key>LSMinimumSystemVersion</key>
+    <string>13.0</string>
+    <key>InputMethodConnectionName</key>
+    <string>KeyKey_1_Connection</string>
+    <key>InputMethodServerControllerClass</key>
+    <string>KeyKeyInputController</string>
+    <key>TISInputSourceID</key>
+    <string>com.keykeymac.inputmethod.KeyKey</string>
+    <key>TISIntendedLanguage</key>
+    <string>zh-Hant</string>
+    <key>tsInputMethodCharacterRepertoireKey</key>
+    <array>
+        <string>Hant</string>
+        <string>Hans</string>
+    </array>
+    <key>tsInputMethodIconFileKey</key>
+    <string>KeyKeyMenu.png</string>
+</dict>
+</plist>
