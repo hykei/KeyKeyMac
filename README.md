@@ -6,6 +6,25 @@
 
 ---
 
+## Download & Install (Prebuilt Release)
+
+Prebuilt `KeyKey.app` bundles (with the full cooked 19-artifact corpus + `翻譯` dictionary) are published under **[GitHub Releases](https://github.com/hykei/KeyKeyMac/releases/latest)** (rather than committed into Git history under `dist/`):
+
+| Artifact | Description | Size |
+| :--- | :--- | ---: |
+| **[`KeyKeyMac-1.0.8-macos-arm64.zip`](https://github.com/hykei/KeyKeyMac/releases/download/v1.0.8/KeyKeyMac-1.0.8-macos-arm64.zip)** | Apple Silicon (`arm64`) `KeyKey.app` + embedded SwiftUI `KeyKeyPreferences.app` + `Install-KeyKeyMac.sh` | `~43 MiB` |
+| [`SHA256SUMS.txt`](https://github.com/hykei/KeyKeyMac/releases/download/v1.0.8/SHA256SUMS.txt) | SHA-256 verification checksums | - |
+
+```bash
+unzip KeyKeyMac-1.0.8-macos-arm64.zip
+cd KeyKeyMac-1.0.8-macos-arm64
+./Install-KeyKeyMac.sh
+```
+
+Then enable **KeyKey** in **System Settings → Keyboard → Text Input → Input Sources → Edit… → `+` → Chinese, Traditional → KeyKey**. *(Log out and back in once if it does not appear immediately.)*
+
+---
+
 ## Input Methods (10 Built-In + Custom `.cin`)
 
 | Input Method | Identifier | Description |

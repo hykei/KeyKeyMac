@@ -1,20 +1,26 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
-SRC_BUNDLE="$REPO_ROOT/dist/KeyKey.app"
-DEST_DIR="$HOME/Library/Input Methods"
-DEST_BUNDLE="$DEST_DIR/KeyKey.app"
-
-if [[ ! -d "$SRC_BUNDLE" ]]; then
-    echo "[Install-KeyKeyMac] dist/KeyKey.app not found. Run Tools/Build-KeyKeyMac.sh first." >&2
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+if [[ -d "$SCRIPT_DIR/KeyKey.app" ]]; then
+    SRC_BUNDLE="$SCRIPT_DIR/KeyKey.app"
+elif [[ -d "$SCRIPT_DIR/../../dist/KeyKey.app" ]]; then
+    SRC_BUNDLE="$(cd "$SCRIPT_DIR/../.." && pwd)/dist/KeyKey.app"
+else
+    echo "[Install-KeyKeyMac] KeyKey.app not found next to this script or in dist/. Run Tools/Build-KeyKeyMac.sh first." >&2
     exit 1
 fi
+
+DEST_DIR="$HOME/Library/Input Methods"
+DEST_BUNDLE="$DEST_DIR/KeyKey.app"
 
 mkdir -p "$DEST_DIR"
 killall KeyKey 2>/dev/null || true
 rm -rf "$DEST_BUNDLE"
 cp -R "$SRC_BUNDLE" "$DEST_BUNDLE"
+
+# Strip Gatekeeper quarantine flag if downloaded from GitHub Releases
+xattr -dr com.apple.quarantine "$DEST_BUNDLE" 2>/dev/null || true
 
 # Register the input source bundle with macOS Text Input Sources (Carbon TISRegisterInputSource)
 /usr/bin/python3 - "$DEST_BUNDLE" <<'PY'
