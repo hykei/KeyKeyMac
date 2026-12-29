@@ -1079,6 +1079,22 @@ impl EngineRuntime {
         };
         let mut cands = if let Some(exact) = exact_wc_punct {
             exact
+        } else if !has_wc && module_id.eq_ignore_ascii_case("Generic-en2zh-cin") {
+            let gather_limit = if cfg.use_dynamic_frequency {
+                limit.max(60)
+            } else {
+                limit
+            };
+            let relaxhk = self.lookup_cin_table("Generic-Relaxhk-cin");
+            let canto_scheme = self.smart_cantonese_config().scheme;
+            crate::en2zh_hybrid::lookup_en2zh_hybrid_candidates(
+                &self.lexicon,
+                cin,
+                relaxhk.as_deref(),
+                canto_scheme,
+                &eff_pat,
+                gather_limit,
+            )
         } else {
             cin.lookup_wildcard(
                 &eff_pat,
@@ -1176,35 +1192,6 @@ impl EngineRuntime {
             for (_, v) in prefix_hits {
                 cands.push(v);
                 if cands.len() >= stroke_gather_limit {
-                    break;
-                }
-            }
-        }
-        if !has_wc
-            && module_id.eq_ignore_ascii_case("Generic-en2zh-cin")
-            && cands.is_empty()
-            && eff_pat.len() >= 2
-        {
-            let gather_limit = limit.max(30);
-            let mut seen: HashSet<String> = HashSet::new();
-            let mut prefix_hits: Vec<(usize, String)> = Vec::new();
-            for (k, vals) in cin.entries.range(eff_pat.clone()..) {
-                if !k.starts_with(&eff_pat) {
-                    break;
-                }
-                if let Some(first) = vals.first() {
-                    if seen.insert(first.clone()) {
-                        prefix_hits.push((k.len(), first.clone()));
-                        if prefix_hits.len() >= gather_limit * 2 {
-                            break;
-                        }
-                    }
-                }
-            }
-            prefix_hits.sort_by_key(|(len, _)| *len);
-            for (_, v) in prefix_hits {
-                cands.push(v);
-                if cands.len() >= gather_limit {
                     break;
                 }
             }

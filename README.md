@@ -12,12 +12,12 @@ Prebuilt `KeyKey.app` bundles (with the full cooked 19-artifact corpus + `翻譯
 
 | Artifact | Description | Size |
 | :--- | :--- | ---: |
-| **[`KeyKeyMac-1.0.8-macos-arm64.zip`](https://github.com/hykei/KeyKeyMac/releases/download/v1.0.8/KeyKeyMac-1.0.8-macos-arm64.zip)** | Apple Silicon (`arm64`) `KeyKey.app` + embedded SwiftUI `KeyKeyPreferences.app` + `Install-KeyKeyMac.sh` | `~43 MiB` |
-| [`SHA256SUMS.txt`](https://github.com/hykei/KeyKeyMac/releases/download/v1.0.8/SHA256SUMS.txt) | SHA-256 verification checksums | - |
+| **[`KeyKeyMac-1.0.9-macos-arm64.zip`](https://github.com/hykei/KeyKeyMac/releases/download/v1.0.9/KeyKeyMac-1.0.9-macos-arm64.zip)** | Apple Silicon (`arm64`) `KeyKey.app` + embedded SwiftUI `KeyKeyPreferences.app` + `Install-KeyKeyMac.sh` | `~43 MiB` |
+| [`SHA256SUMS.txt`](https://github.com/hykei/KeyKeyMac/releases/download/v1.0.9/SHA256SUMS.txt) | SHA-256 verification checksums | - |
 
 ```bash
-unzip KeyKeyMac-1.0.8-macos-arm64.zip
-cd KeyKeyMac-1.0.8-macos-arm64
+unzip KeyKeyMac-1.0.9-macos-arm64.zip
+cd KeyKeyMac-1.0.9-macos-arm64
 ./Install-KeyKeyMac.sh
 ```
 
@@ -31,7 +31,7 @@ Then enable **KeyKey** in **System Settings → Keyboard → Text Input → Inpu
 | :--- | :--- | :--- |
 | **智慧粵語 (Smart Cantonese)** | `SmartCantonese` | Continuous multi-syllable Cantonese Viterbi engine supporting **Yale** (default, `-h` low-register), **LSHK Jyutping**, **Sidney Lau (`劉錫祥`)**, and **EduHK (`教院拼音`)**; optional lazy-sound fuzzy mergers & `mgs → 唔該晒` initial abbreviations. |
 | **鬆馳粵拼 (RelaxHK)** | `Generic-Relaxhk-cin` | Keith Li's bundled Cantonese `.cin` table (`DataTables/Relaxhk.cin`, 11,671 pairs) with relaxed `懶音` spelling tolerance. |
-| **翻譯 (English → Chinese)** | `Generic-en2zh-cin` | Type everyday English words to output Traditional Chinese (`good` → `好`, `yes` → `是的`, `he` → `他`, `compu` → `電腦` live prefix preview). Backed by 3,800 everyday words (`DataTables/En2Zh.cin`, 16,374 translation pairs) built from MIT `ECDICT` + Apache-2.0 `OpenCC` S2HK. |
+| **翻譯 (EN→ZH + 普通話 + 粵拼)** | `Generic-en2zh-cin` | Hybrid input method combining **English → Chinese translation** (3,800 everyday words, `good → 好`, `yes → 是的`, `he → 他` #1), **普通話拼音** (`he → 和/合/何/河`, `nihao → 你好`), and **廣東話拼音** (`ho → 可/何/河/賀/好`, `heunggong → 香港`), plus live English prefix preview (`compu → 電腦`). |
 | **速成五代（香港）** | `Generic-simplex5-hk-cin` | Hong Kong 5th-gen Quick with HK glyphs, HKSCS coverage, and dynamic frequency ordering. |
 | **倉頡五代（香港）** | `Generic-cj5-hk-cin` | Hong Kong 5th-gen Cangjie with `<head>*<tail>` wildcard priority. |
 | **速成三代** | `Generic-simplex-cin` | Classic Quick 3 with zero PUA tofu glyphs. |

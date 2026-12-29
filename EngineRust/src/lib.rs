@@ -5,6 +5,7 @@
 
 pub mod cantonese;
 pub mod cin;
+pub mod en2zh_hybrid;
 pub mod engine;
 pub mod ffi;
 pub mod klm;

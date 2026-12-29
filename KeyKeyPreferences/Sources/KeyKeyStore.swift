@@ -233,7 +233,7 @@ final class KeyKeyPreferencesModel: ObservableObject {
     static let builtinMethods: [BuiltinInputMethod] = [
         .init(id: "SmartCantonese", name: "智慧粵語 (Smart Cantonese)"),
         .init(id: "Generic-Relaxhk-cin", name: "鬆馳粵拼 (RelaxHK)"),
-        .init(id: "Generic-en2zh-cin", name: "翻譯 (English → 中文)"),
+        .init(id: "Generic-en2zh-cin", name: "翻譯 (EN→ZH + 普通話 + 粵拼)"),
         .init(id: "Generic-simplex5-hk-cin", name: "速成五代（香港）"),
         .init(id: "Generic-cj5-hk-cin", name: "倉頡五代（香港）"),
         .init(id: "Generic-simplex-cin", name: "速成三代"),
@@ -380,7 +380,7 @@ final class KeyKeyPreferencesModel: ObservableObject {
             .init(id: "Generic-cj-cin", name: "倉頡三代"),
             .init(id: "Generic-stroke5-cin", name: "五筆畫"),
             .init(id: "Generic-Relaxhk-cin", name: "鬆馳粵拼 (RelaxHK)"),
-            .init(id: "Generic-en2zh-cin", name: "翻譯 (English → 中文)"),
+            .init(id: "Generic-en2zh-cin", name: "翻譯 (EN→ZH + 普通話 + 粵拼)"),
         ]
         for cin in customCins {
             list.append(BuiltinInputMethod(id: cin.moduleId, name: cin.fileName))

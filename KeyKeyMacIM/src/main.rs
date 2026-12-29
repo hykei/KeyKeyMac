@@ -178,20 +178,39 @@ fn run_self_test() -> ExitCode {
         return ExitCode::FAILURE;
     }
 
-    // 4. English-to-Chinese Translation (`Generic-en2zh-cin` / `翻譯`)
+    // 4. Hybrid 翻譯 (`Generic-en2zh-cin`: EN→ZH + 普通話拼音 + 廣東話拼音)
     assert!(rt.set_primary_input_method("Generic-en2zh-cin"));
     let _ = type_ascii(&mut sess, &mut rt, "good");
     let tr_good = sess.handle_ov_key(&mut rt, KEY_SPACE, 0, "");
     let _ = type_ascii(&mut sess, &mut rt, "yes");
     let tr_yes = sess.handle_ov_key(&mut rt, KEY_SPACE, 0, "");
-    let _ = type_ascii(&mut sess, &mut rt, "he");
+    let tr_he_snap = type_ascii(&mut sess, &mut rt, "he");
     let tr_he = sess.handle_ov_key(&mut rt, KEY_SPACE, 0, "");
+    let tr_ho_snap = type_ascii(&mut sess, &mut rt, "ho");
+    sess.clear();
+    let tr_nihao_snap = type_ascii(&mut sess, &mut rt, "nihao");
+    sess.clear();
+    let tr_hk_snap = type_ascii(&mut sess, &mut rt, "heunggong");
+    sess.clear();
     println!(
-        "[SelfTest] 翻譯 (Generic-en2zh-cin): good->'{}', yes->'{}', he->'{}'",
-        tr_good.committed_text, tr_yes.committed_text, tr_he.committed_text
+        "[SelfTest] 翻譯 hybrid: good->'{}', yes->'{}', he->'{}' (cands={:?}), ho cands={:?}, nihao cands={:?}, heunggong cands={:?}",
+        tr_good.committed_text,
+        tr_yes.committed_text,
+        tr_he.committed_text,
+        &tr_he_snap.candidates[..tr_he_snap.candidates.len().min(6)],
+        &tr_ho_snap.candidates[..tr_ho_snap.candidates.len().min(6)],
+        &tr_nihao_snap.candidates[..tr_nihao_snap.candidates.len().min(4)],
+        &tr_hk_snap.candidates[..tr_hk_snap.candidates.len().min(4)],
     );
-    if tr_good.committed_text != "好" || tr_yes.committed_text != "是的" || tr_he.committed_text != "他" {
-        eprintln!("[SelfTest] FAIL: 翻譯 unexpected output");
+    if tr_good.committed_text != "好"
+        || tr_yes.committed_text != "是的"
+        || tr_he.committed_text != "他"
+        || !tr_he_snap.candidates.iter().any(|c| c == "何")
+        || !tr_ho_snap.candidates.iter().any(|c| c == "何")
+        || !tr_nihao_snap.candidates.iter().any(|c| c == "你好")
+        || !tr_hk_snap.candidates.iter().any(|c| c == "香港")
+    {
+        eprintln!("[SelfTest] FAIL: 翻譯 hybrid unexpected output");
         let _ = std::fs::remove_dir_all(&tmp_user_dir);
         return ExitCode::FAILURE;
     }
