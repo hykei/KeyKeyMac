@@ -12,12 +12,12 @@ Prebuilt `KeyKey.app` bundles (with the full cooked 19-artifact corpus + `翻譯
 
 | Artifact | Description | Size |
 | :--- | :--- | ---: |
-| **[`KeyKeyMac-1.0.9-macos-arm64.zip`](https://github.com/hykei/KeyKeyMac/releases/download/v1.0.9/KeyKeyMac-1.0.9-macos-arm64.zip)** | Apple Silicon (`arm64`) `KeyKey.app` + embedded SwiftUI `KeyKeyPreferences.app` + `Install-KeyKeyMac.sh` | `~43 MiB` |
-| [`SHA256SUMS.txt`](https://github.com/hykei/KeyKeyMac/releases/download/v1.0.9/SHA256SUMS.txt) | SHA-256 verification checksums | - |
+| **[`KeyKeyMac-1.0.10-macos-arm64.zip`](https://github.com/hykei/KeyKeyMac/releases/download/v1.0.10/KeyKeyMac-1.0.10-macos-arm64.zip)** | Apple Silicon (`arm64`) `KeyKey.app` + embedded SwiftUI `KeyKeyPreferences.app` + `Install-KeyKeyMac.sh` | `~43 MiB` |
+| [`SHA256SUMS.txt`](https://github.com/hykei/KeyKeyMac/releases/download/v1.0.10/SHA256SUMS.txt) | SHA-256 verification checksums | - |
 
 ```bash
-unzip KeyKeyMac-1.0.9-macos-arm64.zip
-cd KeyKeyMac-1.0.9-macos-arm64
+unzip KeyKeyMac-1.0.10-macos-arm64.zip
+cd KeyKeyMac-1.0.10-macos-arm64
 ./Install-KeyKeyMac.sh
 ```
 
@@ -59,6 +59,7 @@ Then enable **KeyKey** in **System Settings → Keyboard → Text Input → Inpu
 | `Ctrl + \` | Cycle enabled KeyKey input methods |
 | `Space` | Commit #1 translation in **翻譯**; page or commit in other modes (configurable) |
 | `1–9, 0` | Select candidate directly |
+| `Shift + 1–9` *(or click / `↓`+`Enter`)* | Pick **聯想字** next-word prediction (enabled by default across all modes; typing any letter dismisses cleanly) |
 | `Ctrl + Option + .` | Open 18-category Symbol & Snippet Picker |
 | `Ctrl + Option + S` | Toggle Traditional / Simplified Chinese output (`OpenCC` TC→SC) |
 | `Ctrl + Option + G` | Repeat last committed text |

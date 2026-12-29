@@ -739,6 +739,38 @@ impl EngineRuntime {
             .any(|x| x == filter_id)
     }
 
+    pub fn is_associated_phrase_enabled(&self) -> bool {
+        self.is_around_filter_activated(ASSOC_FILTER_ID)
+    }
+
+    pub fn set_associated_phrase_enabled(&mut self, enabled: bool) -> bool {
+        let mut list = self
+            .loader_plist
+            .root()
+            .get_string_array("ActivatedAroundFilters");
+        let prev = list.clone();
+        list.retain(|x| x != ASSOC_FILTER_ID);
+        if enabled {
+            list.push(ASSOC_FILTER_ID.to_string());
+        }
+        self.loader_plist
+            .root_mut()
+            .set_string_array("ActivatedAroundFilters", list);
+        if !self.loader_plist.write() {
+            self.loader_plist
+                .root_mut()
+                .set_string_array("ActivatedAroundFilters", prev);
+            return false;
+        }
+        true
+    }
+
+    pub fn toggle_associated_phrase(&mut self) -> bool {
+        let next = !self.is_associated_phrase_enabled();
+        let _ = self.set_associated_phrase_enabled(next);
+        next
+    }
+
     pub fn convert_output_filters(&self, input: &str) -> String {
         if input.is_empty() || !self.is_simplified_chinese_enabled() {
             return input.to_string();
@@ -1903,6 +1935,7 @@ pub struct EngineSession {
     candidates: CandidateState,
     cand_page: usize,
     cand_highlight: usize,
+    assoc_navigated: bool,
     cand_sel_keys: Vec<char>,
     tooltip: String,
     beep: bool,
@@ -1933,6 +1966,7 @@ impl EngineSession {
             candidates: CandidateState::None,
             cand_page: 0,
             cand_highlight: 0,
+            assoc_navigated: false,
             cand_sel_keys: "1234567890".chars().collect(),
             tooltip: String::new(),
             beep: false,
@@ -2090,17 +2124,57 @@ impl EngineSession {
             && !self.is_composing()
             && !self.candidates.is_visible()
         {
-            if let Some(last_ch) = raw_text.chars().last() {
-                if !last_ch.is_ascii() {
-                    let tails = rt.lexicon.find_associated_tails(&last_ch.to_string());
-                    if !tails.is_empty() {
-                        self.candidates = CandidateState::Associated(tails);
-                        // Honest Shift+1..9 badges (`!@#$%^&*(` rendered as `⇧1..⇧9` in CandidateWindow).
-                        self.cand_sel_keys = "!@#$%^&*(".chars().collect();
-                        self.cand_page = 0;
-                        self.cand_highlight = 0;
+            let mut merged: Vec<String> = Vec::new();
+            let mut seen: HashSet<String> = HashSet::new();
+
+            // 1. User-learned consecutive bigrams matching committed text
+            let mut user_hits: Vec<(&str, f32)> = rt
+                .user_cache
+                .bigrams
+                .iter()
+                .filter_map(|((prev, _, curr), &prob)| {
+                    if prev == raw_text && !curr.is_empty() && !curr.is_ascii() {
+                        Some((curr.as_str(), prob))
+                    } else {
+                        None
+                    }
+                })
+                .collect();
+            user_hits.sort_by(|a, b| b.1.total_cmp(&a.1).then_with(|| a.0.cmp(b.0)));
+            for (curr, _) in user_hits.into_iter().take(6) {
+                let s = curr.to_string();
+                if seen.insert(s.clone()) {
+                    merged.push(s);
+                }
+            }
+
+            // 2. Multi-character corpus bigram followers (e.g. "香港" -> "人", "大學", "特區", "地鐵")
+            if raw_text.chars().count() >= 2 {
+                for next_word in rt.lexicon.find_bigram_followers(raw_text, 10) {
+                    if seen.insert(next_word.clone()) {
+                        merged.push(next_word);
                     }
                 }
+            }
+
+            // 3. Single trailing-character associated phrases (e.g. "聯" -> "合", "盟", "絡", "想"...)
+            if let Some(last_ch) = raw_text.chars().last() {
+                if !last_ch.is_ascii() {
+                    for tail in rt.lexicon.find_associated_tails(&last_ch.to_string()) {
+                        if seen.insert(tail.clone()) {
+                            merged.push(tail);
+                        }
+                    }
+                }
+            }
+
+            if !merged.is_empty() {
+                self.candidates = CandidateState::Associated(merged);
+                // Honest Shift+1..9 badges (`!@#$%^&*(` rendered as `⇧1..⇧9` in CandidateWindow).
+                self.cand_sel_keys = "!@#$%^&*(".chars().collect();
+                self.cand_page = 0;
+                self.cand_highlight = 0;
+                self.assoc_navigated = false;
             }
         }
     }
@@ -3433,12 +3507,20 @@ impl EngineSession {
             match key_code {
                 KEY_ESC => {
                     self.close_candidates();
+                    self.assoc_navigated = false;
                     self.state_changed = true;
                     return Some(true);
+                }
+                KEY_RETURN if !ctrl && !alt && !shift && self.assoc_navigated => {
+                    let global = self.cand_page * self.per_page() + self.cand_highlight;
+                    self.assoc_navigated = false;
+                    let ok = self.apply_candidate_index(rt, global);
+                    return Some(ok);
                 }
                 KEY_PAGE_DOWN => {
                     self.cand_page = (self.cand_page + 1) % pc;
                     self.cand_highlight = 0;
+                    self.assoc_navigated = true;
                     self.state_changed = true;
                     return Some(true);
                 }
@@ -3449,6 +3531,33 @@ impl EngineSession {
                         self.cand_page - 1
                     };
                     self.cand_highlight = 0;
+                    self.assoc_navigated = true;
+                    self.state_changed = true;
+                    return Some(true);
+                }
+                KEY_RIGHT if horizontal && !ctrl && !alt => {
+                    if self.cand_highlight + 1 < cur_len {
+                        self.cand_highlight += 1;
+                    } else {
+                        self.cand_page = (self.cand_page + 1) % pc;
+                        self.cand_highlight = 0;
+                    }
+                    self.assoc_navigated = true;
+                    self.state_changed = true;
+                    return Some(true);
+                }
+                KEY_LEFT if horizontal && !ctrl && !alt => {
+                    if self.cand_highlight > 0 {
+                        self.cand_highlight -= 1;
+                    } else {
+                        self.cand_page = if self.cand_page == 0 {
+                            pc - 1
+                        } else {
+                            self.cand_page - 1
+                        };
+                        self.cand_highlight = self.current_page_len().saturating_sub(1);
+                    }
+                    self.assoc_navigated = true;
                     self.state_changed = true;
                     return Some(true);
                 }
@@ -3462,6 +3571,7 @@ impl EngineSession {
                         self.cand_page = (self.cand_page + 1) % pc;
                         self.cand_highlight = 0;
                     }
+                    self.assoc_navigated = true;
                     self.state_changed = true;
                     return Some(true);
                 }
@@ -3483,6 +3593,7 @@ impl EngineSession {
                         };
                         self.cand_highlight = self.current_page_len().saturating_sub(1);
                     }
+                    self.assoc_navigated = true;
                     self.state_changed = true;
                     return Some(true);
                 }
@@ -3504,6 +3615,7 @@ impl EngineSession {
                 if let Some(idx) = digit_idx {
                     if idx < self.current_page_len() {
                         let global = self.cand_page * self.per_page() + idx;
+                        self.assoc_navigated = false;
                         let ok = self.apply_candidate_index(rt, global);
                         return Some(ok);
                     }
@@ -3511,6 +3623,7 @@ impl EngineSession {
             }
             // Dismiss associated phrase popup and let the key be processed normally.
             self.close_candidates();
+            self.assoc_navigated = false;
             self.state_changed = true;
             return None;
         }
@@ -9536,6 +9649,93 @@ go 哥
             "expected prefix 'compu' to surface '電腦', got {:?}",
             s_prefix.candidates
         );
+
+        drop(rt);
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn test_associated_phrase_bigram_chaining_and_navigation() {
+        let root = std::env::temp_dir().join(format!("kk_assoc_upgrade_{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        let data_dir = root.join("data");
+        let user_dir = root.join("user");
+        fs::create_dir_all(data_dir.join("Databases")).unwrap();
+        fs::create_dir_all(&user_dir).unwrap();
+
+        let mut assoc = BTreeMap::new();
+        assoc.insert("聯".to_string(), "想,絡,合".to_string());
+        assoc.insert("想".to_string(), "要,法,到".to_string());
+        assoc.insert("港".to_string(), "口,幣,島".to_string());
+
+        let bigrams = vec![
+            ("香港".to_string(), "@C:jan".to_string(), "人".to_string(), -1.2),
+            ("香港".to_string(), "@C:daai-hok".to_string(), "大學".to_string(), -2.0),
+        ];
+
+        let cin = CinTable::parse_str(
+            "Generic-en2zh-cin",
+            "%gen_inp\n%ename 翻譯\n%chardef begin\nlink 聯\nhk 香港\n%chardef end\n",
+        )
+        .unwrap();
+
+        let klm_bytes = crate::klm::build_klm_bytes(&crate::klm::KlmBuildInput {
+            version: "assoc-test".to_string(),
+            unigrams: BTreeMap::new(),
+            bigrams,
+            bpmf_fwd: BTreeMap::new(),
+            bpmf_rev: BTreeMap::new(),
+            assoc,
+            tc2sc_stage0: BTreeMap::new(),
+            tc2sc_stage1: BTreeMap::new(),
+            system_cins: vec![cin],
+            canned_messages_xml: "<plist><dict><key>CannedMessages</key><array></array></dict></plist>".to_string(),
+        })
+        .unwrap();
+        fs::write(data_dir.join("Databases").join("KeyKeyLexicon.klm"), klm_bytes).unwrap();
+
+        let mut rt = EngineRuntime::initialize(data_dir, user_dir, "zh_HK".to_string()).unwrap();
+        assert!(rt.set_primary_input_method("Generic-en2zh-cin"));
+        assert!(rt.set_associated_phrase_enabled(true));
+        assert!(rt.is_associated_phrase_enabled());
+
+        let mut sess = EngineSession::new();
+        sess.activate(&mut rt);
+
+        // 1. Commit "聯" -> immediately shows 聯想字 ["想", "絡", "合"]
+        for b in b"link" {
+            sess.handle_ov_key(&mut rt, *b as u32, 0, "");
+        }
+        let committed_lian = sess.handle_ov_key(&mut rt, KEY_SPACE, 0, "");
+        assert_eq!(committed_lian.committed_text, "聯");
+        assert!(committed_lian.candidate_visible);
+        assert_eq!(committed_lian.candidates, vec!["想", "絡", "合"]);
+
+        // 2. Shift+1 picks "想" and chains next 聯想字 ["要", "法", "到"]
+        let picked = sess.handle_ov_key(&mut rt, b'!' as u32, MOD_SHIFT, "");
+        assert_eq!(picked.committed_text, "想");
+        assert!(picked.candidate_visible);
+        assert_eq!(picked.candidates, vec!["要", "法", "到"]);
+
+        // 3. Down + Return commits highlighted "法"
+        let moved = sess.handle_ov_key(&mut rt, KEY_DOWN, 0, "");
+        assert_eq!(moved.highlighted_candidate_index, 1);
+        let enter_pick = sess.handle_ov_key(&mut rt, KEY_RETURN, 0, "");
+        assert_eq!(enter_pick.committed_text, "法");
+
+        // 4. Multi-char commit "香港" prioritizes bigram followers ["人", "大學"] before trailing '港' tails ["口", "幣", "島"]
+        for b in b"hk" {
+            sess.handle_ov_key(&mut rt, *b as u32, 0, "");
+        }
+        let committed_hk = sess.handle_ov_key(&mut rt, KEY_SPACE, 0, "");
+        assert_eq!(committed_hk.committed_text, "香港");
+        assert_eq!(committed_hk.candidates, vec!["人", "大學", "口", "幣", "島"]);
+
+        // 5. Return WITHOUT navigating must dismiss & pass through as normal newline
+        let plain_enter = sess.handle_ov_key(&mut rt, KEY_RETURN, 0, "");
+        assert!(!plain_enter.handled);
+        assert!(plain_enter.committed_text.is_empty());
+        assert!(!plain_enter.candidate_visible);
 
         drop(rt);
         let _ = fs::remove_dir_all(&root);

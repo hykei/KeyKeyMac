@@ -982,6 +982,81 @@ impl LexiconStore {
         None
     }
 
+    /// Returns highest-probability next words/phrases (`current`) following `prev` from `SEC_BIGRAM_ENTRIES`.
+    /// O(log N) binary search over the sorted zero-copy mmap bigram section.
+    pub fn find_bigram_followers(&self, prev: &str, limit: usize) -> Vec<String> {
+        if prev.is_empty() || limit == 0 {
+            return Vec::new();
+        }
+        let bi = self.sec_bytes(SEC_BIGRAM_ENTRIES);
+        let count = self.sections[SEC_BIGRAM_ENTRIES].count;
+        let arena = self.arena();
+        let target = prev.as_bytes();
+
+        // Lower-bound binary search for first row where `row.prev >= target`.
+        let mut lo = 0usize;
+        let mut hi = count;
+        while lo < hi {
+            let mid = lo + (hi - lo) / 2;
+            let Some(base) = mid.checked_mul(24) else {
+                return Vec::new();
+            };
+            let Some(row) = bi.get(base..base.saturating_add(24)) else {
+                return Vec::new();
+            };
+            let p_off = u32::from_le_bytes(row[0..4].try_into().unwrap()) as usize;
+            let p_len = u16::from_le_bytes(row[4..6].try_into().unwrap()) as usize;
+            let Some(p_bytes) = arena.get(p_off..p_off.saturating_add(p_len)) else {
+                return Vec::new();
+            };
+            if p_bytes < target {
+                lo = mid + 1;
+            } else {
+                hi = mid;
+            }
+        }
+
+        let mut best: HashMap<String, f32> = HashMap::new();
+        let mut idx = lo;
+        while idx < count {
+            let Some(base) = idx.checked_mul(24) else {
+                break;
+            };
+            let Some(row) = bi.get(base..base.saturating_add(24)) else {
+                break;
+            };
+            let p_off = u32::from_le_bytes(row[0..4].try_into().unwrap()) as usize;
+            let p_len = u16::from_le_bytes(row[4..6].try_into().unwrap()) as usize;
+            let Some(p_bytes) = arena.get(p_off..p_off.saturating_add(p_len)) else {
+                break;
+            };
+            if p_bytes != target {
+                break;
+            }
+            let c_off = u32::from_le_bytes(row[12..16].try_into().unwrap()) as usize;
+            let c_len = u16::from_le_bytes(row[16..18].try_into().unwrap()) as usize;
+            let prob = f32::from_le_bytes(row[20..24].try_into().unwrap());
+            if let Some(c_bytes) = arena.get(c_off..c_off.saturating_add(c_len)) {
+                if let Ok(c_str) = std::str::from_utf8(c_bytes) {
+                    if !c_str.is_empty() && !c_str.is_ascii() {
+                        best.entry(c_str.to_string())
+                            .and_modify(|cur| {
+                                if prob > *cur {
+                                    *cur = prob;
+                                }
+                            })
+                            .or_insert(prob);
+                    }
+                }
+            }
+            idx += 1;
+        }
+
+        let mut scored: Vec<(String, f32)> = best.into_iter().collect();
+        scored.sort_by(|a, b| b.1.total_cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
+        scored.into_iter().take(limit).map(|(s, _)| s).collect()
+    }
+
     pub fn find_bpmf_chars(&self, abs_key: &str) -> Vec<String> {
         let grp = self.sec_bytes(SEC_BPMF_FWD_GROUPS);
         let vals = self.sec_bytes(SEC_BPMF_FWD_VALS);

@@ -113,6 +113,9 @@ private struct GeneralPaneView: View {
                 Toggle("輸出簡體中文（OpenCC 繁轉簡）", isOn: $model.simplifiedChinese)
                     .onChange(of: model.simplifiedChinese) { model.saveGeneralAndAppearance() }
 
+                Toggle("啟用聯想字預測（依前字詞自動顯示後續字詞，⇧1–9 或點擊選字）", isOn: $model.enableAssocPhrase)
+                    .onChange(of: model.enableAssocPhrase) { model.saveGeneralAndAppearance() }
+
                 Toggle("輸入錯誤時播放系統提示音", isOn: $model.playSoundOnError)
                     .onChange(of: model.playSoundOnError) { model.saveGeneralAndAppearance() }
 

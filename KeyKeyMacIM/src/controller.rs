@@ -561,6 +561,15 @@ impl KeyKeyInputController {
         );
         menu.addItem(&sc_item);
 
+        // AssociatedPhrase (聯想字) toggle
+        let assoc_item = make_menu_item(
+            mtm,
+            "聯想字預測 (⇧1–9 選字)",
+            "mode:toggle_assoc",
+            eng.runtime.is_associated_phrase_enabled(),
+        );
+        menu.addItem(&assoc_item);
+
         menu.addItem(&NSMenuItem::separatorItem(mtm));
 
         // Cantonese Romanization Scheme submenu
@@ -707,6 +716,11 @@ impl KeyKeyInputController {
             "mode:toggle_sc" => {
                 if let Ok(mut eng) = eng_lock.lock() {
                     eng.runtime.toggle_simplified_chinese();
+                }
+            }
+            "mode:toggle_assoc" => {
+                if let Ok(mut eng) = eng_lock.lock() {
+                    eng.runtime.toggle_associated_phrase();
                 }
             }
             "canto:toggle_fuzzy" => {

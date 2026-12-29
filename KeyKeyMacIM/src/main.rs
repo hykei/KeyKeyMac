@@ -263,7 +263,66 @@ fn run_self_test() -> ExitCode {
         return ExitCode::FAILURE;
     }
 
-    // 7. TC -> SC OpenCC conversion
+    // 7. AssociatedPhrase (聯想字): committing '香港' (multi-char bigram) & '聯' (single-char tails)
+    assert!(rt.set_associated_phrase_enabled(true));
+    assert!(rt.set_primary_input_method("SmartCantonese"));
+    // SmartCantonese is in Jyutping mode from step 2 -> `hoenggong` commits `香港`
+    let _ = type_ascii(&mut sess, &mut rt, "hoenggong");
+    let assoc_hk = sess.handle_ov_key(&mut rt, KEY_RETURN, 0, "");
+    println!(
+        "[SelfTest] 聯想字 after '{}' -> visible={}, cands={:?}",
+        assoc_hk.committed_text,
+        assoc_hk.candidate_visible,
+        &assoc_hk.candidates[..assoc_hk.candidates.len().min(6)]
+    );
+    if assoc_hk.committed_text != "香港"
+        || !assoc_hk.candidate_visible
+        || !assoc_hk.candidates.iter().any(|c| c == "人")
+    {
+        eprintln!("[SelfTest] FAIL: 聯想字 after '香港' missing expected predictions");
+        let _ = std::fs::remove_dir_all(&tmp_user_dir);
+        return ExitCode::FAILURE;
+    }
+    let assoc_pick = sess.handle_ov_key(&mut rt, b'!' as u32, keykey_engine::engine::MOD_SHIFT, "");
+    println!(
+        "[SelfTest] 聯想字 Shift+1 -> committed='{}', chained_visible={}, chained={:?}",
+        assoc_pick.committed_text,
+        assoc_pick.candidate_visible,
+        &assoc_pick.candidates[..assoc_pick.candidates.len().min(5)]
+    );
+    if assoc_pick.committed_text.is_empty() {
+        eprintln!("[SelfTest] FAIL: 聯想字 Shift+1 did not commit");
+        let _ = std::fs::remove_dir_all(&tmp_user_dir);
+        return ExitCode::FAILURE;
+    }
+    sess.clear();
+
+    // Also test 聯 -> 合/盟/絡/想 via 翻譯 (hybrid Mandarin Pinyin `lian`)
+    assert!(rt.set_primary_input_method("Generic-en2zh-cin"));
+    let lian_snap = type_ascii(&mut sess, &mut rt, "lian");
+    let lian_idx = lian_snap
+        .candidates
+        .iter()
+        .position(|c| c == "聯")
+        .unwrap_or(0);
+    let assoc_lian = sess.select_candidate_at_page_index(&mut rt, lian_idx);
+    println!(
+        "[SelfTest] 聯想字 after '{}' -> visible={}, cands={:?}",
+        assoc_lian.committed_text,
+        assoc_lian.candidate_visible,
+        &assoc_lian.candidates[..assoc_lian.candidates.len().min(8)]
+    );
+    if assoc_lian.committed_text == "聯"
+        && (!assoc_lian.candidate_visible || !assoc_lian.candidates.iter().any(|c| c == "合" || c == "絡" || c == "想"))
+    {
+        eprintln!("[SelfTest] FAIL: 聯想字 after '聯' missing expected predictions");
+        let _ = std::fs::remove_dir_all(&tmp_user_dir);
+        return ExitCode::FAILURE;
+    }
+    sess.clear();
+    let _ = rt.set_associated_phrase_enabled(false);
+
+    // 8. TC -> SC OpenCC conversion
     rt.set_simplified_chinese_enabled(true);
     let sc_out = rt.convert_output_filters("香港廣東話繁體中文輸入法");
     println!("[SelfTest] OpenCC TC->SC -> '{sc_out}'");

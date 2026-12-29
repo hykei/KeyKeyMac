@@ -124,6 +124,35 @@ fn measure_text(s: &str, attrs: &NSDictionary<NSString, AnyObject>) -> NSSize {
     unsafe { ns.sizeWithAttributes(Some(attrs)) }
 }
 
+fn format_selection_badge(selection_keys: &[char], idx: usize) -> String {
+    let key_ch = selection_keys
+        .get(idx)
+        .copied()
+        .unwrap_or_else(|| {
+            if idx == 9 {
+                '0'
+            } else {
+                char::from_digit((idx + 1) as u32, 10).unwrap_or(' ')
+            }
+        });
+    match key_ch {
+        '!' => "⇧1".to_string(),
+        '@' => "⇧2".to_string(),
+        '#' => "⇧3".to_string(),
+        '$' => "⇧4".to_string(),
+        '%' => "⇧5".to_string(),
+        '^' => "⇧6".to_string(),
+        '&' => "⇧7".to_string(),
+        '*' => "⇧8".to_string(),
+        '(' => "⇧9".to_string(),
+        other => format!("{other}."),
+    }
+}
+
+fn is_associated_mode(selection_keys: &[char]) -> bool {
+    matches!(selection_keys.first(), Some('!'))
+}
+
 fn draw_text(s: &str, point: NSPoint, attrs: &NSDictionary<NSString, AnyObject>) {
     let ns = NSString::from_str(s);
     unsafe {
@@ -200,12 +229,7 @@ define_class!(
                     pill.fill();
                 }
 
-                let key_ch = model
-                    .selection_keys
-                    .get(idx)
-                    .copied()
-                    .unwrap_or_else(|| if idx == 9 { '0' } else { char::from_digit((idx + 1) as u32, 10).unwrap_or(' ') });
-                let key_str = format!("{key_ch}.");
+                let key_str = format_selection_badge(&model.selection_keys, idx);
                 let k_attrs = if is_hi { &hi_key_attrs } else { &key_attrs };
                 let c_attrs = if is_hi { &hi_attrs } else { &normal_attrs };
 
@@ -221,8 +245,11 @@ define_class!(
                 draw_text(cand, NSPoint::new(cand_x, cand_y), c_attrs);
             }
 
-            // Optional footer: tooltip and/or page indicator
+            // Optional footer: associated-phrase hint, tooltip, and/or page indicator
             let mut footer_parts = Vec::new();
+            if is_associated_mode(&model.selection_keys) {
+                footer_parts.push("聯想字 (⇧1–9)".to_string());
+            }
             if !model.tooltip.is_empty() {
                 footer_parts.push(model.tooltip.clone());
             }
@@ -343,9 +370,13 @@ impl CandidatePanel {
         let row_h: CGFloat = (font_sz + 12.0).max(26.0);
         let gap: CGFloat = 3.0;
 
-        let has_footer = !snapshot.tool_tip_text.is_empty() || snapshot.page_count > 1;
+        let is_assoc = is_associated_mode(&snapshot.selection_keys);
+        let has_footer = is_assoc || !snapshot.tool_tip_text.is_empty() || snapshot.page_count > 1;
         let footer_str = {
             let mut parts = Vec::new();
+            if is_assoc {
+                parts.push("聯想字 (⇧1–9)".to_string());
+            }
             if !snapshot.tool_tip_text.is_empty() {
                 parts.push(snapshot.tool_tip_text.clone());
             }
@@ -367,12 +398,7 @@ impl CandidatePanel {
         if snapshot.candidate_horizontal {
             let mut x = pad_x;
             for (idx, cand) in snapshot.candidates.iter().enumerate() {
-                let key_ch = snapshot
-                    .selection_keys
-                    .get(idx)
-                    .copied()
-                    .unwrap_or_else(|| if idx == 9 { '0' } else { char::from_digit((idx + 1) as u32, 10).unwrap_or(' ') });
-                let k_sz = measure_text(&format!("{key_ch}."), &key_attrs);
+                let k_sz = measure_text(&format_selection_badge(&snapshot.selection_keys, idx), &key_attrs);
                 let c_sz = measure_text(cand, &main_attrs);
                 let w = (8.0 + k_sz.width + 6.0 + c_sz.width + 10.0).max(46.0);
                 item_rects.push(NSRect::new(NSPoint::new(x, pad_y), NSSize::new(w, row_h)));
@@ -384,12 +410,7 @@ impl CandidatePanel {
         } else {
             let mut max_w: CGFloat = 150.0;
             for (idx, cand) in snapshot.candidates.iter().enumerate() {
-                let key_ch = snapshot
-                    .selection_keys
-                    .get(idx)
-                    .copied()
-                    .unwrap_or_else(|| if idx == 9 { '0' } else { char::from_digit((idx + 1) as u32, 10).unwrap_or(' ') });
-                let k_sz = measure_text(&format!("{key_ch}."), &key_attrs);
+                let k_sz = measure_text(&format_selection_badge(&snapshot.selection_keys, idx), &key_attrs);
                 let c_sz = measure_text(cand, &main_attrs);
                 let w = 8.0 + k_sz.width + 6.0 + c_sz.width + 16.0;
                 if w > max_w {

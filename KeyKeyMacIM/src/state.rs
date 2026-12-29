@@ -19,7 +19,21 @@ impl SharedEngine {
         let data_dir = paths::resolve_data_dir();
         let user_dir = paths::resolve_user_dir();
         let locale = paths::detect_ui_locale();
-        let runtime = EngineRuntime::initialize(data_dir, user_dir, locale)?;
+        let mut runtime = EngineRuntime::initialize(data_dir, user_dir, locale)?;
+        // Enable 聯想字 (AssociatedPhrase) by default on macOS if user hasn't configured ActivatedAroundFilters yet.
+        let loader_path = runtime.user_dir().join(format!("{LOADER_IDENTIFIER}.plist"));
+        let mut pf = PlistFile::open_or_new(loader_path, true);
+        if pf.root().get("ActivatedAroundFilters").is_none() {
+            pf.root_mut().set_string_array(
+                "ActivatedAroundFilters",
+                vec![
+                    "BopomofoCorrection".to_string(),
+                    "AssociatedPhrase".to_string(),
+                ],
+            );
+            let _ = pf.write();
+            runtime.check_and_reload_config_if_needed(true, true);
+        }
         let english_mode = runtime
             .appearance_settings()
             .initial_input_mode

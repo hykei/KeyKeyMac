@@ -284,11 +284,11 @@ final class KeyKeyPreferencesModel: ObservableObject {
     )
     @Published var customCins: [CustomCinEntry] = []
 
-    // Phonetic settings
+    // Phonetic & around-filter settings
     @Published var smartMandarinLayout: String = "Standard"
     @Published var tradMandarinLayout: String = "Standard"
     @Published var enableBpmfCorrection: Bool = true
-    @Published var enableAssocPhrase: Bool = false
+    @Published var enableAssocPhrase: Bool = true
 
     // User phrases
     @Published var userPhrases: [UserPhraseEntry] = []
@@ -405,9 +405,10 @@ final class KeyKeyPreferencesModel: ObservableObject {
         let outFilters = loader.getStringArray("ActivatedOutputFilters")
         simplifiedChinese = outFilters.contains("ChineseCharacterConvertor-TC2SC")
 
+        let hasAroundKey = loader.dict["ActivatedAroundFilters"] != nil
         let aroundFilters = loader.getStringArray("ActivatedAroundFilters")
-        enableBpmfCorrection = aroundFilters.isEmpty || aroundFilters.contains("BopomofoCorrection")
-        enableAssocPhrase = aroundFilters.contains("AssociatedPhrase")
+        enableBpmfCorrection = !hasAroundKey || aroundFilters.contains("BopomofoCorrection")
+        enableAssocPhrase = !hasAroundKey || aroundFilters.contains("AssociatedPhrase")
 
         themeMode = loader.getString("Win11ThemeMode", default: "Auto")
         horizontalCandidates = loader.getString("OneDimensionalCandidatePanelStyle", default: "vertical") == "horizontal"
